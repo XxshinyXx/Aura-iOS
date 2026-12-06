@@ -10,7 +10,6 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: Aura/Sources
-    resources:
       - path: Aura/Resources/Assets.xcassets
     settings:
       base:
