@@ -1,0 +1,51 @@
+name: Build Aura iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Aura.app
+        run: |
+          xcodebuild clean build \
+            -project Aura.xcodeproj \
+            -scheme Aura \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build
+
+      - name: Package Payload into Aura-Unsigned.ipa
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Error: Aura.app not found!"
+            exit 1
+          fi
+          cp -r "$APP_PATH" Payload/
+          zip -r Aura-Unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh Aura-Unsigned.ipa
+
+      - name: Upload Aura-Unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-iOS-IPA
+          path: Aura-Unsigned.ipa
