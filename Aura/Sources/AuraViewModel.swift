@@ -357,7 +357,12 @@ final class AuraViewModel: ObservableObject {
         Task {
             let streamUrl = track.streamUrl.contains("/cache/") ? track.streamUrl : await api.resolveStream(track: track)
             let dest = store.offlineFileURL(forKey: key)
-            let ok = !streamUrl.isEmpty && await api.downloadFile(urlStr: streamUrl, destURL: dest)
+            let ok: Bool
+            if !streamUrl.isEmpty {
+                ok = await api.downloadFile(urlStr: streamUrl, destURL: dest)
+            } else {
+                ok = false
+            }
             downloadingKeys.remove(key)
             if ok {
                 store.addOfflineTrackMeta(track)

@@ -461,14 +461,13 @@ final class AuraAudioPlayer: ObservableObject {
         updateNowPlayingInfo()
         guard let url = URL(string: track.cover), track.cover.hasPrefix("http") else { return }
         let key = track.uniqueKey()
-        Task.detached { [weak self] in
+        Task { @MainActor [weak self] in
             guard let (data, _) = try? await URLSession.shared.data(from: url),
-                  let img = UIImage(data: data) else { return }
-            await MainActor.run {
-                guard let self = self, self.currentTrack?.uniqueKey() == key else { return }
-                self.currentArtImage = img
-                self.updateNowPlayingInfo()
-            }
+                  let img = UIImage(data: data),
+                  let self,
+                  self.currentTrack?.uniqueKey() == key else { return }
+            self.currentArtImage = img
+            self.updateNowPlayingInfo()
         }
     }
 
